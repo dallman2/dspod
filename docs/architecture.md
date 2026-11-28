@@ -431,6 +431,7 @@ These could change the design, so test them before building the rest:
    end-to-end `mic_permission` check to detect it).
 2. **Creating a public aggregate through PyObjC**: getting a stable channel
    order, and what happens when a sub-device is unplugged and plugged back in.
+   **In progress:** [`spikes/coreaudio/`](../spikes/coreaudio/README.md).
 3. **Long-running rate adjust** with BlackHole capture. Run for hours and watch
    for drift, xruns and CPU use.
 4. **Reload behaviour**: confirm that changing only parameters (role-named
@@ -450,6 +451,7 @@ These could change the design, so test them before building the rest:
 2. ~~Mains highpass default~~ — **decided: on by default**, `--mains-highpass off` to override.
 3. Does the sub have its own lowpass knob or an LFE/bypass input? Docs should
    tell users to set it to max/bypass so the two lowpasses don't stack.
-4. Is **Python + PyObjC** acceptable, or should the CoreAudio parts be a small
-   prebuilt Swift helper?
+4. ~~Python + PyObjC vs. Swift helper~~ — **decided: PyObjC.** Fallback is
+   `ctypes` (still pure Python). A Swift helper is reconsidered only if the
+   CoreAudio spike or the mic-permission spike forces it.
 5. Is losing the Mac volume keys acceptable for v1?
