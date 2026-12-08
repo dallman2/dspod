@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "agg-destroy",
+  "backend": "pyobjc",
+  "destroyed": {
+    "uid": "io.macdsp.spike.spike-out",
+    "name": "spike out"
+  },
+  "gone_secs": 0.034
+}

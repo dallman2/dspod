@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "command": "set-rate",
+  "backend": "pyobjc",
+  "device": {
+    "id": 137,
+    "uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+    "name": "AudioBox USB",
+    "transport": "usb"
+  },
+  "before": 48000.0,
+  "after": 44100.0,
+  "settled_secs": 0.107
+}

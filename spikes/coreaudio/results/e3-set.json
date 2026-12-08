@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "command": "output-set",
+  "backend": "pyobjc",
+  "set": {
+    "id": 108,
+    "uid": "BlackHole2ch_UID",
+    "name": "BlackHole 2ch",
+    "transport": "virtual"
+  },
+  "readback_secs": 0.0,
+  "system_sounds_readback_secs": 0.0,
+  "now": {
+    "default_output": {
+      "id": 108,
+      "uid": "BlackHole2ch_UID",
+      "name": "BlackHole 2ch",
+      "transport": "virtual"
+    },
+    "default_system_output": {
+      "id": 108,
+      "uid": "BlackHole2ch_UID",
+      "name": "BlackHole 2ch",
+      "transport": "virtual"
+    }
+  },
+  "previous_saved_to": "/Users/dallman/.macdsp-spike/previous_output.json"
+}

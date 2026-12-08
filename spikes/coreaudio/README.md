@@ -167,15 +167,68 @@ and the hot-plug behaviour in the architecture.
 
 ## Results
 
-_Fill in after running. macOS version, Mac model, Python, PyObjC version._
+Run 2026-12-08 on macOS 26.6 (25G72), Mac15,9 (Apple Silicon MacBook Pro),
+Python 3.12.13 (via uv 0.11.7), PyObjC 13.1. Devices: PreSonus AudioBox USB,
+MacBook Pro Speakers, BlackHole 2ch/16ch. Raw outputs are in
+[`results/`](results/).
 
 | Exp | pyobjc | ctypes | Notes |
 | :--- | :--- | :--- | :--- |
-| E1 | | | |
-| E2 | | | |
-| E3 | | | |
-| E4 | | | |
-| E5 | | | |
-| E6 | | | |
-| E7 | | | |
-| E8 | | | |
+| E1 | pass (after fix) | pass | Every check ok, `field_errors` empty, BlackHole 2ch found. Before the fix, every pyobjc read failed with `converting to a C array` (`e1-pyobjc-before-fix.json`); see Findings. |
+| E2 | pass | – | AudioBox `usb` 2 in/2 out; BlackHole `virtual`; speakers `builtin`. External Headphones is a **separate device** (`BuiltInHeadphoneOutputDevice`) that comes and goes; the speakers stay listed. |
+| E3 | pass | – | Main and system output set to BlackHole 2ch and read back by a separate process (`readback_secs` 0.0); `output-restore` put both back on the speakers. (System Settings wasn't checked during the silent window.) |
+| E4 | pass | – | AudioBox 48000→44100→48000, BlackHole 44100→48000; `settled_secs` 0.101–0.107. |
+| E5 | pass | – | `ready` true (create 0.083 s, ready 0.005 s), order matches, map consistent, AudioBox is main, drift 0/1 as requested, persists in a new process. Audio MIDI Setup confirmed: clock = AudioBox, drift on speakers only, order matches. Swapped order flips `channel_map` (create 0.092 s, ready 0.002 s). `--set-after` not needed. |
+| E6 | observed | – | See Findings. Aggregate stays listed and self-heals; default output follows headphones but not the AudioBox. |
+| E7 | pass | – | `gone_secs` 0.014 (0.034 for the earlier destroy); no `io.macdsp.spike.*` left. |
+| E8 | skipped | – | Reboot test not run. |
+
+E9 (repeat E3–E7 on ctypes) wasn't needed: nothing failed on pyobjc once the
+script bug was fixed.
+
+## Findings
+
+- **Script fix (PyObjC).** `AudioObjectGetPropertyData` / `SetPropertyData`
+  were called with `None` for `inQualifierData`. PyObjC treats that argument as
+  a C array sized by `inQualifierDataSize`, and `None` fails with "converting
+  to a C array". Passing `objc.NULL` fixes it (two lines in `ca_spike.py`).
+  The real `coreaudio/` module needs the same.
+- **Buffer convention (`backend_notes`):** `get_out_buffer: bytearray`,
+  `get_return_type: bytearray`. Pass a `bytearray` of the right size in, and
+  the filled `bytearray` comes back in the result tuple.
+- **Timings:** aggregate create 0.083–0.092 s, ready 0.002–0.005 s (ready on
+  first poll, no `--set-after` needed), destroy 0.014–0.034 s, sample-rate
+  change ~0.1 s, default-output readback immediate.
+- **Channel order is controllable.** The aggregate's output channels follow
+  the order of the subdevice list in the description, independent of which
+  device is the clock/main. Swapping the two `--device` flags flipped outputs
+  1–2 and 3–4.
+- **Hot-plug (E6):**
+  - Unplugging the AudioBox removes it from the device list. The aggregate
+    **stays listed**; `active_subdevices` drops to the speakers and
+    `out_channels` goes 4 → 2 (in 2 → 0).
+  - Replugging into the same port brings the AudioBox back with the **same
+    UID**, and the aggregate heals itself (4 out, both subdevices active)
+    with no action from us.
+  - The default output did **not** change on AudioBox unplug/replug. It
+    **did** change on its own to External Headphones when they were plugged
+    in, and back to the speakers when they were removed.
+  - `doctor`'s `aggregate_health` can compare `active_subdevices` and
+    `out_channels` against the stored composition; polling with no run loop
+    sees changes within the poll interval.
+- **The USB device UID includes the port's location ID**
+  (`AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2`). On another
+  port it's `…:140000:3,2`: a pre-existing user aggregate on this Mac
+  references that UID, so it won't find the AudioBox on the current port. macdsp should match USB devices
+  by name plus vendor/model (or warn when only the location part changed), not
+  rely on the UID staying fixed.
+- **Setup gotcha (not a spike issue):** at first the AudioBox showed up on USB
+  but wasn't configured, so CoreAudio never listed it. Chrome had a USB user
+  client open on it, and macOS's "Allow accessories to connect" approval was
+  pending. After closing Chrome, restarting coreaudiod and approving the
+  accessory, it showed up. `doctor` could detect "on USB but no audio device"
+  through IORegistry and point at the accessory-approval setting.
+- **Decision:** E1, E3, E4, E5 and E7 all pass on `pyobjc`, so build macdsp's
+  `coreaudio/` module on **PyObjC as planned**, using `objc.NULL` for null
+  pointer arguments and `bytearray` out-buffers. The ctypes backend also passes
+  E1 and stays available as a fallback, but isn't needed. No Swift helper.

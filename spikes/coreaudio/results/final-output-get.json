@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "command": "output-get",
+  "backend": "pyobjc",
+  "default_output": {
+    "id": 125,
+    "uid": "BuiltInSpeakerDevice",
+    "name": "MacBook Pro Speakers",
+    "transport": "builtin"
+  },
+  "default_system_output": {
+    "id": 125,
+    "uid": "BuiltInSpeakerDevice",
+    "name": "MacBook Pro Speakers",
+    "transport": "builtin"
+  }
+}

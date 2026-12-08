@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "command": "output-get",
+  "backend": "pyobjc",
+  "default_output": {
+    "id": 108,
+    "uid": "BlackHole2ch_UID",
+    "name": "BlackHole 2ch",
+    "transport": "virtual"
+  },
+  "default_system_output": {
+    "id": 108,
+    "uid": "BlackHole2ch_UID",
+    "name": "BlackHole 2ch",
+    "transport": "virtual"
+  }
+}

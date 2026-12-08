@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "command": "selftest",
+  "backend": "pyobjc",
+  "platform": {
+    "python": "3.12.13",
+    "macos": "26.6",
+    "machine": "arm64"
+  },
+  "pyobjc": "13.1",
+  "checks": {
+    "device_ids": {
+      "ok": false,
+      "error": "RuntimeError: no PyObjC calling convention worked for GetPropertyData: converting to a C array"
+    },
+    "devices": {
+      "ok": false,
+      "error": "RuntimeError: no PyObjC calling convention worked for GetPropertyData: converting to a C array"
+    },
+    "default_output": {
+      "ok": false,
+      "error": "RuntimeError: no PyObjC calling convention worked for GetPropertyData: converting to a C array"
+    },
+    "default_system_output": {
+      "ok": false,
+      "error": "RuntimeError: no PyObjC calling convention worked for GetPropertyData: converting to a C array"
+    },
+    "default_input": {
+      "ok": false,
+      "error": "RuntimeError: no PyObjC calling convention worked for GetPropertyData: converting to a C array"
+    },
+    "blackhole_2ch": {
+      "ok": true,
+      "ms": 0.0,
+      "value": null
+    },
+    "builtin_outputs": {
+      "ok": true,
+      "ms": 0.0,
+      "value": []
+    }
+  },
+  "field_errors": {},
+  "backend_notes": {}
+}

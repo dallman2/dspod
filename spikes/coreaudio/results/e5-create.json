@@ -1,0 +1,135 @@
+{
+  "ok": true,
+  "command": "agg-create",
+  "backend": "pyobjc",
+  "created": {
+    "id": 165,
+    "uid": "io.macdsp.spike.spike-out",
+    "name": "spike out"
+  },
+  "requested": {
+    "uid": "io.macdsp.spike.spike-out",
+    "name": "spike out",
+    "private": 0,
+    "stacked": 0,
+    "master": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+    "subdevices": [
+      {
+        "uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+        "drift": 0
+      },
+      {
+        "uid": "BuiltInSpeakerDevice",
+        "drift": 1
+      }
+    ]
+  },
+  "method": "description",
+  "create_secs": 0.083,
+  "ready": true,
+  "ready_secs": 0.005,
+  "expected_out_channels": 4,
+  "subdevice_order_matches_request": true,
+  "device": {
+    "id": 165,
+    "name": "spike out",
+    "uid": "io.macdsp.spike.spike-out",
+    "manufacturer": "Apple Inc.",
+    "transport": "aggregate",
+    "alive": true,
+    "in_channels": 2,
+    "out_channels": 4,
+    "nominal_rate": 48000.0,
+    "available_rates": [
+      44100.0,
+      48000.0
+    ],
+    "aggregate": {
+      "composition": {
+        "subdevices": [
+          {
+            "latency-out": 0,
+            "don't pad": 0,
+            "drift": 0,
+            "uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+            "drift quality": 127,
+            "drift algorithm": 0,
+            "latency-in": 0,
+            "channels-in": 2,
+            "channels-out": 2,
+            "name": "AudioBox USB"
+          },
+          {
+            "latency-out": 0,
+            "don't pad": 0,
+            "drift": 1,
+            "uid": "BuiltInSpeakerDevice",
+            "drift quality": 127,
+            "drift algorithm": 0,
+            "latency-in": 0,
+            "channels-in": 6,
+            "channels-out": 2,
+            "name": "MacBook Pro Speakers"
+          }
+        ],
+        "private": 0,
+        "uid": "io.macdsp.spike.spike-out",
+        "name": "spike out",
+        "master": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+        "stacked": 0
+      },
+      "full_subdevice_uids": [
+        "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+        "BuiltInSpeakerDevice"
+      ],
+      "main_subdevice_uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+      "active_subdevices": [
+        {
+          "id": 137,
+          "uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+          "name": "AudioBox USB",
+          "transport": "usb",
+          "alive": true,
+          "out_channels": 2
+        },
+        {
+          "id": 125,
+          "uid": "BuiltInSpeakerDevice",
+          "name": "MacBook Pro Speakers",
+          "transport": "builtin",
+          "alive": true,
+          "out_channels": 2
+        }
+      ],
+      "channel_map": [
+        {
+          "aggregate_out": 1,
+          "subdevice_uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+          "subdevice_name": "AudioBox USB",
+          "subdevice_out": 1
+        },
+        {
+          "aggregate_out": 2,
+          "subdevice_uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+          "subdevice_name": "AudioBox USB",
+          "subdevice_out": 2
+        },
+        {
+          "aggregate_out": 3,
+          "subdevice_uid": "BuiltInSpeakerDevice",
+          "subdevice_name": "MacBook Pro Speakers",
+          "subdevice_out": 1
+        },
+        {
+          "aggregate_out": 4,
+          "subdevice_uid": "BuiltInSpeakerDevice",
+          "subdevice_name": "MacBook Pro Speakers",
+          "subdevice_out": 2
+        }
+      ],
+      "channel_map_consistent": true,
+      "missing_subdevices": []
+    }
+  },
+  "hint": null
+}

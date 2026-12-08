@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "command": "set-rate",
+  "backend": "pyobjc",
+  "device": {
+    "id": 108,
+    "uid": "BlackHole2ch_UID",
+    "name": "BlackHole 2ch",
+    "transport": "virtual"
+  },
+  "before": 44100.0,
+  "after": 48000.0,
+  "settled_secs": 0.101
+}

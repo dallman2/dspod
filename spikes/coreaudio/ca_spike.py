@@ -325,7 +325,9 @@ class PyObjCBackend:
         for label in labels:
             buf = bytearray(size) if label == "bytearray" else None
             try:
-                res = self.ca.AudioObjectGetPropertyData(obj, addr, 0, None, size, buf)
+                # inQualifierData must be objc.NULL: plain None makes PyObjC try to
+                # convert it to a C array (sized by inQualifierDataSize) and fail.
+                res = self.ca.AudioObjectGetPropertyData(obj, addr, 0, self.objc.NULL, size, buf)
             except (TypeError, ValueError) as exc:
                 last_exc = exc
                 continue
@@ -341,7 +343,7 @@ class PyObjCBackend:
         raise RuntimeError(f"no PyObjC calling convention worked for GetPropertyData: {last_exc}")
 
     def set(self, obj: int, sel: int, data: bytes, scope: int = SCOPE_GLOBAL, elem: int = ELEMENT_MAIN) -> None:
-        res = self.ca.AudioObjectSetPropertyData(obj, self._addr(sel, scope, elem), 0, None, len(data), data)
+        res = self.ca.AudioObjectSetPropertyData(obj, self._addr(sel, scope, elem), 0, self.objc.NULL, len(data), data)
         status = res[0] if isinstance(res, tuple) else res
         if status != 0:
             raise CAError(f"SetPropertyData({fourcc_str(sel)})", status)

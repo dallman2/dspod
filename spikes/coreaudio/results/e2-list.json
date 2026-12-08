@@ -1,0 +1,630 @@
+{
+  "ok": true,
+  "command": "list",
+  "backend": "pyobjc",
+  "devices": [
+    {
+      "id": 137,
+      "name": "AudioBox USB",
+      "uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2",
+      "manufacturer": "PreSonus Audio",
+      "transport": "usb",
+      "alive": true,
+      "in_channels": 2,
+      "out_channels": 2,
+      "nominal_rate": 48000.0,
+      "available_rates": [
+        44100.0,
+        48000.0
+      ]
+    },
+    {
+      "id": 68,
+      "name": "BlackHole 16ch",
+      "uid": "BlackHole16ch_UID",
+      "manufacturer": "Existential Audio Inc.",
+      "transport": "virtual",
+      "alive": true,
+      "in_channels": 16,
+      "out_channels": 16,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        8000.0,
+        16000.0,
+        24000.0,
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0,
+        176400.0,
+        192000.0,
+        352800.0,
+        384000.0,
+        705600.0,
+        768000.0
+      ]
+    },
+    {
+      "id": 108,
+      "name": "BlackHole 2ch",
+      "uid": "BlackHole2ch_UID",
+      "manufacturer": "Existential Audio Inc.",
+      "transport": "virtual",
+      "alive": true,
+      "in_channels": 2,
+      "out_channels": 2,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        8000.0,
+        16000.0,
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0,
+        176400.0,
+        192000.0,
+        352800.0,
+        384000.0,
+        705600.0,
+        768000.0
+      ]
+    },
+    {
+      "id": 132,
+      "name": "MacBook Pro Microphone",
+      "uid": "BuiltInMicrophoneDevice",
+      "manufacturer": "Apple Inc.",
+      "transport": "builtin",
+      "alive": true,
+      "in_channels": 1,
+      "out_channels": 0,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0
+      ]
+    },
+    {
+      "id": 125,
+      "name": "MacBook Pro Speakers",
+      "uid": "BuiltInSpeakerDevice",
+      "manufacturer": "Apple Inc.",
+      "transport": "builtin",
+      "alive": true,
+      "in_channels": 0,
+      "out_channels": 2,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0
+      ]
+    },
+    {
+      "id": 62,
+      "name": "rekordbox Aggregate Device",
+      "uid": "com.Pioneer DJ.rekordbox Aggregate Device",
+      "manufacturer": "Apple Inc.",
+      "transport": "aggregate",
+      "alive": true,
+      "in_channels": 0,
+      "out_channels": 0,
+      "nominal_rate": 0.0,
+      "available_rates": [],
+      "aggregate": {
+        "composition": {
+          "vocal isolation type": 0,
+          "uid": "com.Pioneer DJ.rekordbox Aggregate Device",
+          "name": "rekordbox Aggregate Device",
+          "master": "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1",
+          "subdevices": [
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "REDACTED-DISPLAY-UID",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 0,
+              "channels-out": 2,
+              "name": "AORUS FO48U"
+            },
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 2,
+              "channels-out": 4,
+              "name": "DDJ-FLX4"
+            }
+          ]
+        },
+        "full_subdevice_uids": [
+          "REDACTED-DISPLAY-UID",
+          "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1"
+        ],
+        "main_subdevice_uid": "",
+        "active_subdevices": [],
+        "channel_map": [],
+        "channel_map_consistent": true,
+        "missing_subdevices": [
+          "REDACTED-DISPLAY-UID",
+          "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1"
+        ]
+      }
+    },
+    {
+      "id": 63,
+      "name": "AORUS + FLX4",
+      "uid": "com.dallman.aorus-flx4-aggregate",
+      "manufacturer": "Apple Inc.",
+      "transport": "aggregate",
+      "alive": true,
+      "in_channels": 0,
+      "out_channels": 0,
+      "nominal_rate": 0.0,
+      "available_rates": [],
+      "aggregate": {
+        "composition": {
+          "stacked": 0,
+          "uid": "com.dallman.aorus-flx4-aggregate",
+          "master": "REDACTED-DISPLAY-UID",
+          "vocal isolation type": 0,
+          "subdevices": [
+            {
+              "uid": "REDACTED-DISPLAY-UID"
+            },
+            {
+              "drift": 1,
+              "uid": "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1"
+            }
+          ],
+          "private": 0,
+          "name": "AORUS + FLX4",
+          "clock": "REDACTED-DISPLAY-UID"
+        },
+        "full_subdevice_uids": [
+          "REDACTED-DISPLAY-UID",
+          "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1"
+        ],
+        "main_subdevice_uid": "",
+        "active_subdevices": [],
+        "channel_map": [],
+        "channel_map_consistent": true,
+        "missing_subdevices": [
+          "REDACTED-DISPLAY-UID",
+          "AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:REDACTED-SERIAL:2,1"
+        ]
+      }
+    },
+    {
+      "id": 57,
+      "name": "BlackHole + MacBook Pro Speakers",
+      "uid": "loopback-multi-out",
+      "manufacturer": "Apple Inc.",
+      "transport": "aggregate",
+      "alive": true,
+      "in_channels": 0,
+      "out_channels": 2,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        8000.0,
+        16000.0,
+        24000.0,
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0,
+        176400.0,
+        192000.0,
+        352800.0,
+        384000.0,
+        705600.0,
+        768000.0
+      ],
+      "aggregate": {
+        "composition": {
+          "subdevices": [
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "BuiltInSpeakerDevice",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 6,
+              "channels-out": 2,
+              "name": "MacBook Pro Speakers"
+            },
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "BlackHole16ch_UID",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 16,
+              "channels-out": 16,
+              "name": "BlackHole 16ch"
+            }
+          ],
+          "private": 0,
+          "uid": "loopback-multi-out",
+          "name": "BlackHole + MacBook Pro Speakers",
+          "master": "BlackHole16ch_UID",
+          "stacked": 1
+        },
+        "full_subdevice_uids": [
+          "BuiltInSpeakerDevice",
+          "BlackHole16ch_UID"
+        ],
+        "main_subdevice_uid": "BlackHole16ch_UID",
+        "active_subdevices": [
+          {
+            "id": 125,
+            "uid": "BuiltInSpeakerDevice",
+            "name": "MacBook Pro Speakers",
+            "transport": "builtin",
+            "alive": true,
+            "out_channels": 2
+          },
+          {
+            "id": 68,
+            "uid": "BlackHole16ch_UID",
+            "name": "BlackHole 16ch",
+            "transport": "virtual",
+            "alive": true,
+            "out_channels": 16
+          }
+        ],
+        "channel_map": [
+          {
+            "aggregate_out": 1,
+            "subdevice_uid": "BuiltInSpeakerDevice",
+            "subdevice_name": "MacBook Pro Speakers",
+            "subdevice_out": 1
+          },
+          {
+            "aggregate_out": 2,
+            "subdevice_uid": "BuiltInSpeakerDevice",
+            "subdevice_name": "MacBook Pro Speakers",
+            "subdevice_out": 2
+          },
+          {
+            "aggregate_out": 3,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 1
+          },
+          {
+            "aggregate_out": 4,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 2
+          },
+          {
+            "aggregate_out": 5,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 3
+          },
+          {
+            "aggregate_out": 6,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 4
+          },
+          {
+            "aggregate_out": 7,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 5
+          },
+          {
+            "aggregate_out": 8,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 6
+          },
+          {
+            "aggregate_out": 9,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 7
+          },
+          {
+            "aggregate_out": 10,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 8
+          },
+          {
+            "aggregate_out": 11,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 9
+          },
+          {
+            "aggregate_out": 12,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 10
+          },
+          {
+            "aggregate_out": 13,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 11
+          },
+          {
+            "aggregate_out": 14,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 12
+          },
+          {
+            "aggregate_out": 15,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 13
+          },
+          {
+            "aggregate_out": 16,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 14
+          },
+          {
+            "aggregate_out": 17,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 15
+          },
+          {
+            "aggregate_out": 18,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 16
+          }
+        ],
+        "channel_map_consistent": false,
+        "missing_subdevices": []
+      }
+    },
+    {
+      "id": 61,
+      "name": "Aggregate Device",
+      "uid": "~:AMS2_Aggregate:0",
+      "manufacturer": "Apple Inc.",
+      "transport": "aggregate",
+      "alive": true,
+      "in_channels": 0,
+      "out_channels": 0,
+      "nominal_rate": 0.0,
+      "available_rates": [],
+      "aggregate": {
+        "composition": {
+          "uid": "~:AMS2_Aggregate:0",
+          "name": "Aggregate Device",
+          "vocal isolation type": 0,
+          "subdevices": [
+            {
+              "uid": "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:140000:3,2"
+            },
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "REDACTED-DISPLAY-UID",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 0,
+              "channels-out": 2,
+              "name": "AORUS FO48U"
+            }
+          ]
+        },
+        "full_subdevice_uids": [
+          "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:140000:3,2",
+          "REDACTED-DISPLAY-UID"
+        ],
+        "main_subdevice_uid": "",
+        "active_subdevices": [],
+        "channel_map": [],
+        "channel_map_consistent": true,
+        "missing_subdevices": [
+          "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:140000:3,2",
+          "REDACTED-DISPLAY-UID"
+        ]
+      }
+    },
+    {
+      "id": 64,
+      "name": "Aggregate Device",
+      "uid": "~:AMS2_Aggregate:1",
+      "manufacturer": "Apple Inc.",
+      "transport": "aggregate",
+      "alive": true,
+      "in_channels": 16,
+      "out_channels": 16,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        8000.0,
+        16000.0,
+        24000.0,
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0,
+        176400.0,
+        192000.0,
+        352800.0,
+        384000.0,
+        705600.0,
+        768000.0
+      ],
+      "aggregate": {
+        "composition": {
+          "vocal isolation type": 0,
+          "uid": "~:AMS2_Aggregate:1",
+          "name": "Aggregate Device",
+          "master": "REDACTED-BT-MAC:output",
+          "subdevices": [
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "BlackHole16ch_UID",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 16,
+              "channels-out": 16,
+              "name": "BlackHole 16ch"
+            },
+            {
+              "latency-out": 0,
+              "don't pad": 0,
+              "drift": 0,
+              "uid": "REDACTED-BT-MAC:output",
+              "drift quality": 127,
+              "drift algorithm": 0,
+              "latency-in": 0,
+              "channels-in": 0,
+              "channels-out": 2,
+              "name": "BOX X3"
+            }
+          ]
+        },
+        "full_subdevice_uids": [
+          "BlackHole16ch_UID",
+          "REDACTED-BT-MAC:output"
+        ],
+        "main_subdevice_uid": "BlackHole16ch_UID",
+        "active_subdevices": [
+          {
+            "id": 68,
+            "uid": "BlackHole16ch_UID",
+            "name": "BlackHole 16ch",
+            "transport": "virtual",
+            "alive": true,
+            "out_channels": 16
+          }
+        ],
+        "channel_map": [
+          {
+            "aggregate_out": 1,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 1
+          },
+          {
+            "aggregate_out": 2,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 2
+          },
+          {
+            "aggregate_out": 3,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 3
+          },
+          {
+            "aggregate_out": 4,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 4
+          },
+          {
+            "aggregate_out": 5,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 5
+          },
+          {
+            "aggregate_out": 6,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 6
+          },
+          {
+            "aggregate_out": 7,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 7
+          },
+          {
+            "aggregate_out": 8,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 8
+          },
+          {
+            "aggregate_out": 9,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 9
+          },
+          {
+            "aggregate_out": 10,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 10
+          },
+          {
+            "aggregate_out": 11,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 11
+          },
+          {
+            "aggregate_out": 12,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 12
+          },
+          {
+            "aggregate_out": 13,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 13
+          },
+          {
+            "aggregate_out": 14,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 14
+          },
+          {
+            "aggregate_out": 15,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 15
+          },
+          {
+            "aggregate_out": 16,
+            "subdevice_uid": "BlackHole16ch_UID",
+            "subdevice_name": "BlackHole 16ch",
+            "subdevice_out": 16
+          }
+        ],
+        "channel_map_consistent": true,
+        "missing_subdevices": [
+          "REDACTED-BT-MAC:output"
+        ]
+      }
+    }
+  ]
+}
