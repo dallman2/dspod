@@ -32,11 +32,17 @@ identity, volume handling, health) comes from properties read at run time
 through CoreAudio and IORegistry. A device works if its properties allow
 it, so devices we never tested behave like the ones we did.
 
-A small **quirks file** (`quirks.toml`, keyed by vendor:product ID or
-CoreAudio model UID) is the escape hatch, and only for facts that can't be
-discovered. Example: "USB playback on the Q802 is a mixer return: set the
-2-TR/USB level to unity". Quirks only **add hints and warnings**. They never
-change routing.
+**No hints or quirks file.** What can't be detected is handled by
+**progressive disclosure**:
+- `devices show` reports the facts and the warnings that follow from them,
+  for example "no hardware volume control: any analog knob on this device is
+  a manual trim".
+- `help <topic>` covers general situations (mixer returns, identical
+  devices, DACs with input selectors).
+- `explain <code>` covers every error and warning.
+
+Together, these give the agent enough to ask the user the right question
+("is the X6's input selector on USB?") without macdsp knowing the model.
 
 ## 3. Identity: finding the same device again
 
@@ -100,7 +106,9 @@ These follow principle 6: every default is reported in `defaulted`.
 | **Sample rate** | 48000 if every playback device supports it, else 44100, else the highest common rate. No common rate: exit 3, listing each device's rates. macdsp sets each sub-device to the rate explicitly before building or using an aggregate. | Every device in the set is expected to do 48 kHz, and the Q802 tops out there. CamillaDSP's resampler covers the BlackHole side. Bit depth doesn't matter: CoreAudio converts from float. |
 | **Clock device** | The device that carries `mains`; if that's ambiguous, the first device in order. | The mains carry the most content. Any choice works with drift correction. |
 | **Drift correction** | On for every non-clock sub-device, **unless** it reports the same non-zero `clock_domain` as the clock device. | Avoids pointless resampling between devices that share a clock. |
-| **Hardware volume** | `unity` (0 dB / scalar 1.0), set while the engine is muted. Alternatives: `leave` or a fixed dB value. Devices with no CoreAudio volume control get a calibration `human_action` ("set the knob to …"). | CamillaDSP does the volume, and the limiter assumes 0 dBFS = the device's full scale. **Decision needed (§8).** |
+| **Hardware volume** | **Decided:** digital unity (0 dB, unmuted) on every device with a CoreAudio volume control, set while the engine is muted. Analog knobs (Q802, AudioBox, DAC-X6) are the user's trims and are never asked about. | CamillaDSP does the volume, and the limiter assumes 0 dBFS = the device's full scale. |
+| **Master volume** | **Decided:** the Mac volume keys drive CamillaDSP's main volume through the volume follower (architecture §4), across every device in the aggregate. | One volume control for the whole system, wherever the capture comes from. |
+| **Device trim** | 0 dB. `devices trim <device> <dB>` sets a relative digital offset for all of that device's outputs (for example −60 dB). | Relative level between devices without touching hardware. |
 | **Channel order** | The order of `--device` flags. | Measured: the aggregate's channel map follows sub-device order. |
 | **Latency** | Read output latency, safety offset and stream latency per device, and suggest the difference as a starting delay in `calibrate delay` for multi-device setups. | Free first guess. The mic measurement refines it. |
 
@@ -113,7 +121,7 @@ These add to architecture §9. All of them come from `probe` data:
 | `usb_unconfigured` | A profile device's vendor and product ID is on USB but has no CoreAudio device (`configured: false`). | `needs_human`: approve "Allow accessory to connect", replug, close apps holding the device (we saw Chrome do this). |
 | `device_hogged` | `hog_pid` is another process. | `fail`: name the process. |
 | `device_rebound` | A port-identity device was found on a different port. | `ok` with a warning, or `fail` if ambiguous (§3). |
-| `hw_volume` | Hardware volume or mute doesn't match the policy (for example, a dongle reset itself on replug). | `fail` → `macdsp devices volume reset`. |
+| `hw_volume` | A device with a volume control isn't at unity or is muted (for example, a dongle reset itself on replug). | `fail` → `doctor --fix` puts it back to unity while muted. |
 | `rate_mismatch` | A playback sub-device isn't at the profile rate. | `fail` → re-apply. |
 | `data_source` | The output data source differs from the one stored. | warning |
 
@@ -139,6 +147,7 @@ reason, no xruns. This overlaps with architecture risk 3.
 
 | Aggregate | Proves |
 | :--- | :--- |
+| **BlackHole 16ch → Q802 + dongle** (headline) | The FL Studio case: 16-channel capture, named inputs summed, sub on the dongle, 110 Hz and up on the Q802. The volume keys move both devices together. Analog trim on the Q802, digital unity on the dongle. |
 | Dongle A + Dongle B | Twins: disambiguation, `identify`, and rebind refusing to guess. Worst-case drift (two cheap clocks). |
 | Q802 + X5 | Rate intersection (the ≤48 kHz device beside a 384 kHz one). Generic name next to a branded one. |
 | X6 + dongle | Output-only device in an aggregate. A device with no hardware volume next to one that has it. |
@@ -168,11 +177,15 @@ A device is supported if `probe` shows at least one output stream, a common
 rate with its partners, and it passes Phase 1. Anything else gets a precise
 error and, where a person can fix it, a `human_action`. No silent fallbacks.
 
-## 8. Decisions needed
+## 8. Decisions (2026-12-08)
 
-1. **Hardware volume default:** `unity` (proposed) or `leave`. Unity gives a
-   predictable gain structure, but it changes a setting the user may have chosen.
-2. **Auto-rebind port-identity devices** (proposed: yes, when the match is
-   unique, with a warning), or always ask.
-3. **Aggregates with three or more devices:** in scope for v1?
-4. **Quirks file:** accept a small hint-only file, or keep everything in docs?
+1. **Hardware volume:** digital unity by default. Analog knobs are the user's
+   trims. Relative device level is a digital device trim.
+2. **Master volume:** the Mac volume keys control every output (architecture
+   §4, risk 5).
+3. **Auto-rebind** port-identity devices when the match is unique, with a
+   warning. Ambiguity is still an error.
+4. **Aggregates with three or more devices: in scope.** The driving case is
+   a DAW multi-out over BlackHole 16ch split across the Q802 and a dongle.
+5. **No hints file.** Progressive disclosure through `devices show`, `help`
+   and `explain`.

@@ -1,4 +1,4 @@
-# macdsp — Architecture (draft 2)
+# macdsp — Architecture (draft 3)
 
 `macdsp` is a command-line toolbox that lets an AI agent (or a person) turn a Mac
 into a simple loudspeaker processor using CamillaDSP. An agent should be able
@@ -25,6 +25,12 @@ the common case where that is overkill.
 | System output | Controlled by the CLI (`macdsp system-output set …`), with a remembered "previous" device to go back to. |
 | Calibration | Pragmatic: distance-based delay, mic-assisted level and polarity checks, all optional. |
 | Shape of the tool | **Toolbox of small composable commands**, plus one high-level golden-path command (`crossover`). |
+| Capture | **Any virtual capture device, any channel count.** BlackHole 2ch for system audio; a multichannel bus such as BlackHole 16ch for a DAW's separate outputs. Input channels get names, like output channels do. |
+| Master volume | **The Mac's volume keys control the master volume of every output.** A volume follower maps the key volume onto CamillaDSP's main volume (§4). The mechanism still needs proving (§13 risk 5). |
+| Hardware volume | **Digital unity** on every device that has a CoreAudio volume control. Analog knobs (Q802, AudioBox, DAC-X6) are the user's trims and macdsp leaves them alone. Relative per-device level (for example "this device 60 dB lower") is a digital **device trim**. |
+| Device identity | UID first. Devices whose UID depends on the USB port are **rebound automatically when the match is unique**, with a warning. Ambiguity is an error. See [`device-support.md`](device-support.md). |
+| Aggregates | **Three or more sub-devices are in scope.** |
+| Agent guidance | **No hints/quirks file.** The CLI discloses everything progressively: `devices show`, `help <topic>`, `explain <code>`. |
 
 ---
 
@@ -58,6 +64,26 @@ extra step before assigning outputs:
 macdsp aggregate create --name "macdsp-out" \
   --device "<Interface A>" --device "<Interface B>" --clock "<Interface A>" --json
 ```
+
+### Second use case: DAW multi-out across two cheap devices
+
+> "My FL Studio project sends a bunch of its outputs to the BlackHole 16ch
+> bus. Put them together and play them on the Q802 USB and one of my USB-C
+> dongles: the dongle drives the subwoofer, the Q802 gets 110 Hz and up."
+
+```bash
+macdsp capture set "BlackHole 16ch" --json            # instead of the BlackHole 2ch default
+macdsp inputs assign fl_main --channel 1,2            # names for capture channels
+macdsp inputs assign fl_bass --channel 3,4
+macdsp aggregate create --name "macdsp-out" \
+  --device "<Q802 UID>" --device "<dongle UID>" --json # UIDs: the names aren't unique (device-support §3)
+macdsp outputs assign mains --device "<Q802 UID>"   --out 1,2
+macdsp outputs assign sub   --device "<dongle UID>" --out 1
+macdsp graph apply --file fl-split.json               # sum fl_main + fl_bass; sub LP 110, mains HP 110
+```
+
+Here the capture isn't the system output, so the volume keys still have to
+reach it (§4, master volume).
 
 ---
 
@@ -102,13 +128,14 @@ macOS apps
    │  (system output = BlackHole 2ch, set by `macdsp system-output set blackhole`)
    ▼
 BlackHole 2ch  ── virtual device, host-clocked
-   │  CoreAudio capture, 2 ch
+   │  (or a multichannel bus such as BlackHole 16ch fed directly by a DAW)
+   │  CoreAudio capture, 2..N ch, channels named in the HardwareProfile
    ▼
 CamillaDSP (launchd user agent, pinned binary)
    ├─ async resampler + enable_rate_adjust  ← absorbs the BlackHole-vs-hardware clock difference
-   ├─ mixer: stereo → N outputs (sub = mono sum L+R by default)
-   ├─ per-output filter chain: crossover → calibration (gain/delay/polarity) → limiter
-   └─ main volume (with ramp)
+   ├─ mixer: named inputs → named outputs (sub = mono sum L+R by default)
+   ├─ per-output filter chain: crossover → calibration (gain/delay/polarity) → device trim → limiter
+   └─ main volume (with ramp)  ← driven by the Mac volume keys via the volume follower
    │  CoreAudio playback
    ▼
 Output device
@@ -129,6 +156,42 @@ The output aggregate (if one is used) still relies on macOS drift correction
 between its hardware sub-devices. That can't be avoided with two separate
 pieces of hardware.
 
+### Gain structure and master volume
+
+From the Mac to the speakers:
+
+1. **Mac volume keys → master volume.** The keys change the volume of the
+   macOS default output, which is BlackHole 2ch once `system-output set
+   blackhole` has run (BlackHole exposes a volume control, so the keys stay
+   active). A small **volume follower** in macdsp watches that volume
+   (`kAudioDevicePropertyVolumeDecibels`) and sets CamillaDSP's main volume to
+   match, with a ramp. That covers every output on every device, including
+   when capture is a DAW bus rather than the system output.
+2. **Device trim** (digital, per device, ≤ 0 dB unless `--allow-boost`).
+   Relative level between devices: `macdsp devices trim <device> -- -60`.
+   Applied to every output on that device, after calibration and before the
+   limiter.
+3. **Hardware volume = digital unity.** macdsp sets every playback device
+   that has a CoreAudio volume control to 0 dB (unmuted) while the engine is
+   muted, and `doctor` puts it back if a device resets itself (for example a
+   dongle after a replug). So 0 dBFS in CamillaDSP is the device's full scale,
+   which is what the limiter assumes.
+4. **Analog knobs** (Q802 faders, AudioBox and DAC-X6 volume) are the user's
+   trims. macdsp can't see them and doesn't need to. `devices show` reports
+   `hw_volume: none`, so the agent knows any level on that device is set by hand.
+
+Open points for the volume spike (§13 risk 5):
+- **BlackHole may apply its volume to the samples itself.** If it does and
+  BlackHole 2ch is also the capture device, the follower would turn it down
+  twice. The follower then has to skip CamillaDSP in that case, or keep
+  BlackHole at unity and act only on its own volume. Measure which it does.
+- **macOS changes the default output by itself** (measured in the spike:
+  plugging in headphones moved it from the speakers to the headphones). If
+  that happens while macdsp is active, audio bypasses the DSP and the keys
+  stop reaching the follower. The follower should detect this, report it
+  through `status` and `doctor` (`system_output`), and, if the user turns it
+  on, switch back.
+
 ### Compiled `devices` section (shape)
 
 ```yaml
@@ -141,8 +204,8 @@ devices:
     profile: Balanced
   capture:
     type: CoreAudio
-    device: "BlackHole 2ch"
-    channels: 2
+    device: "<capture device>"   # default "BlackHole 2ch"
+    channels: <capture channel count>
   playback:
     type: CoreAudio
     device: "<interface or macdsp aggregate>"
@@ -164,11 +227,18 @@ All commands accept `--json`. Commands that change anything accept `--dry-run`.
 | `macdsp init` | Create the state dir. Download the pinned CamillaDSP for this CPU, verify its SHA-256, install it to `bin/`. Write the launchd agent plist (not loaded yet). Safe to re-run. `--upgrade-engine` moves to the package's current pin. |
 | `macdsp doctor` | Run every check (§9) and report each as `ok` / `fail` / `needs_human`, with a fix for each. |
 | `macdsp uninstall` | Stop and unload the engine, restore the previous system output, remove macdsp-created aggregates, remove the plist. `--purge` also deletes the state dir. |
+| `macdsp help [<topic>]` | Progressive help for agents: a short index first, then topics such as `gain-structure`, `identical-devices`, `multichannel-capture`, `aggregates`. Each topic says what to do next. |
+| `macdsp explain <code>` | Every error, warning and `doctor` id has an entry: what it means, how to check it, how to fix it. Every envelope error carries its `code`, so an agent can always follow up. |
 
 ### Devices and routing targets
 | Command | Purpose |
 | :--- | :--- |
-| `macdsp devices list` | CoreAudio devices: name, UID, input/output channel counts, supported rates, whether it is built-in or virtual, whether it is alive. |
+| `macdsp devices list` | CoreAudio devices: name, UID, input/output channel counts, supported rates, whether it is built-in or virtual, whether it is alive, `name_unique`, `identity` (serial/port/fixed). |
+| `macdsp devices show <device>` | Everything known about one device (the spike's `probe`): formats, hardware volume (or `none`), clock domain, latency, USB IDs, port, plus warnings that apply and what to do about them. |
+| `macdsp devices identify <device>` | Quiet, band-limited chirp on that device only, so a person can say which of two identical devices is which. |
+| `macdsp devices trim <device> <dB>` | Relative digital level for every output on a device (≤ 0 dB unless `--allow-boost`). |
+| `macdsp capture set <device>` | Capture device (default BlackHole 2ch). Any virtual device; the compiler still refuses a playback device that contains it. |
+| `macdsp inputs assign <name> --channel <1-based list>` | Name capture channels (`L`/`R` are the default names for channels 1 and 2). |
 | `macdsp aggregate create / list / remove` | Make or remove a **public** (persistent) aggregate through CoreAudio, with an explicit sub-device order, clock device and per-device drift correction. Only touches aggregates macdsp created (tagged by UID prefix). |
 | `macdsp outputs assign <name> --device <exact name or UID> --out <1-based list>` | Give physical outputs a name (`mains`, `sub`, `left_top` …). Stored in the hardware profile. |
 | `macdsp outputs list / remove` | Show or remove assignments. |
@@ -201,7 +271,7 @@ interface panels. The compiler converts them to CamillaDSP's 0-based indices.
 ### Level and safety
 | Command | Purpose |
 | :--- | :--- |
-| `macdsp volume set <dB> / get` | CamillaDSP main volume (ramped). |
+| `macdsp volume set <dB> / get` | CamillaDSP main volume (ramped). Also driven by the Mac volume keys through the volume follower; `volume set` moves the macOS volume too, so the two never disagree. |
 | `macdsp mute / unmute [<output name>]` | Mute everything or one output. |
 | `macdsp panic` | Mute **only** (never bypass to full range). If the engine can't be reached: kill the engine process and `system-output restore`. |
 
@@ -220,13 +290,13 @@ interface panels. The compiler converts them to CamillaDSP's 0-based indices.
 There are three separate layers, stored as separate files, so that changing
 one never quietly changes another.
 
-1. **HardwareProfile** — what is plugged in: playback device UID, named outputs → physical channels, `allow_builtin`.
+1. **HardwareProfile** — what is plugged in: capture device and named inputs → capture channels; playback device as a `DeviceRef` (UID plus model and USB identity, see device-support §3); named outputs → physical channels; per-device trim; `allow_builtin`.
 2. **GraphSpec** — the processing: what each named output receives and which filters it gets.
 3. **Calibration** — per named output: trim (dB), delay (ms), polarity. Applied after the graph, so changing the crossover never resets calibration.
 
 ```python
 class Source(BaseModel):
-    input: Literal["L", "R"]
+    input: str                      # a named input from HardwareProfile ("L"/"R" by default)
     gain_db: float = Field(0.0, ge=-60, le=0)
 
 class Filter(BaseModel):            # discriminated union in practice
@@ -246,6 +316,7 @@ class OutputGraph(BaseModel):
 class GraphSpec(BaseModel):
     outputs: list[OutputGraph]
     # cross-output validation:
+    #  - every input name exists in HardwareProfile.inputs
     #  - every output name exists and maps to a distinct physical channel
     #  - each output appears only once
     #  - the playback device does not contain BlackHole
@@ -328,6 +399,9 @@ itself (which will also need mic permission for its host app).
 | `aggregate_health` | macdsp aggregates have every sub-device present | `fail` → recreate, or `needs_human` |
 | `rate_sync` | Rate adjust within normal range, no buffer under/overruns recently | `fail` → report details |
 | `builtin_policy` | No output assigned to built-in hardware unless `allow_builtin` | `fail` |
+| `volume_follower` | Follower running; Mac volume and CamillaDSP main volume agree | `fail` → `macdsp engine restart` |
+
+The device-level checks (`usb_unconfigured`, `device_hogged`, `device_rebound`, `hw_volume`, `rate_mismatch`, `data_source`) are in [`device-support.md`](device-support.md) §5.
 
 ---
 
@@ -336,7 +410,8 @@ itself (which will also need mic permission for its host app).
 - Engine **starts muted**, and the first apply of a new graph ramps up from a
   low volume (default −30 dB). The agent raises the volume on purpose.
 - **Limiter** at the end of every output chain.
-- **Net gain ≤ 0 dB** from input to any output unless `--allow-boost` (still capped, e.g. +6 dB).
+- **Net gain ≤ 0 dB** from input to any output unless `--allow-boost` (still capped, e.g. +6 dB). Device trims count towards it.
+- **Hardware volume to unity only while muted.** The engine is muted first, then hardware volumes go to 0 dB, then the normal ramp runs.
 - **Subsonic highpass** on sub outputs by default.
 - **`panic` mutes; it never bypasses** to full range.
 - **No fuzzy matching** of device or output names. Ambiguity is an error that lists the candidates.
@@ -439,8 +514,14 @@ These could change the design, so test them before building the rest:
    for drift, xruns and CPU use.
 4. **Reload behaviour**: confirm that changing only parameters (role-named
    filters) updates without clicks or a stream restart on the pinned version.
-5. **Volume keys**: with BlackHole as system output, the Mac's volume keys may
-   not do anything useful. Decide whether `macdsp volume` is enough.
+5. **Volume keys → master volume** (required, §4). Spike: with BlackHole 2ch
+   as the default output, do the keys change its volume property? Does
+   BlackHole apply that volume to the samples (play a tone, capture it,
+   compare levels)? How quickly does a follower see the change? What happens
+   when macOS moves the default output by itself (headphones)?
+6. **Generic devices**: identity on port-bound UIDs, aggregates of 3+
+   devices, multichannel capture. Plan and matrix in
+   [`device-support.md`](device-support.md).
 
 ---
 
@@ -450,11 +531,12 @@ These could change the design, so test them before building the rest:
    AudioBox USB 96 has 2. What will feed the sub? Either a ≥3-output
    interface (preferred: one clock, no aggregate) or a second device in an
    aggregate. If the second device would be the built-in jack, that conflicts
-   with the "exclude built-in" rule.
+   with the "exclude built-in" rule. **Answered:** a USB-C dongle feeds the
+   sub in an aggregate (for example Q802 + dongle). No built-in jack needed.
 2. ~~Mains highpass default~~ — **decided: on by default**, `--mains-highpass off` to override.
 3. Does the sub have its own lowpass knob or an LFE/bypass input? Docs should
    tell users to set it to max/bypass so the two lowpasses don't stack.
 4. ~~Python + PyObjC vs. Swift helper~~ — **decided: PyObjC.** Fallback is
    `ctypes` (still pure Python). A Swift helper is reconsidered only if the
    CoreAudio spike or the mic-permission spike forces it.
-5. Is losing the Mac volume keys acceptable for v1?
+5. ~~Is losing the Mac volume keys acceptable for v1?~~ — **decided: no.** The keys must control the master volume of every output (§4, §13 risk 5).
