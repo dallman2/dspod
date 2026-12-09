@@ -29,7 +29,7 @@ does the fallback?":
   leaked, which is fine for a spike but must be fixed in the real module.
 - The byte-level decoding (buffer lists, channel maps, sample-rate ranges,
   exact-match device lookup) is unit-tested here against a fake backend:
-  `python3 -m unittest spikes/coreaudio/test_ca_spike.py` (12 tests, any OS).
+  `python3 -m unittest spikes/coreaudio/test_ca_spike.py` (17 tests, any OS).
 
 ## Setup (on the Mac)
 
@@ -153,6 +153,17 @@ Create an aggregate, reboot, run `spike agg-list`, then destroy it.
 
 ### E9: Repeat E3–E7 with `--backend ctypes`
 Only needed if anything failed on the PyObjC backend.
+
+### E10: Device probe (for the generic-device matrix)
+```bash
+spike probe                      # every non-aggregate device, plus USB devices with no CoreAudio device
+spike probe "<exact name or UID>" > results/devices/<slug>-<port>.json
+```
+Read-only. Records identity (`serial` / `port` / `fixed`), USB IDs, model
+UID, clock domain, physical formats, hardware volume/mute, data sources and
+latency. It feeds the matrix in
+[`docs/device-support.md`](../../docs/device-support.md) §6. Run it for each
+device on two ports.
 
 ## Deciding
 

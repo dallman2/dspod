@@ -161,6 +161,79 @@ class DeviceModel(unittest.TestCase):
     def test_find(self):
         self.assertEqual(self.ca.find("ab-uid")["id"], 20)
 
+    def test_probe_tolerates_missing_properties(self):
+        # The fake device has none of the probe-only properties: probe must still return, with no errors.
+        p = self.ca.probe(20, [])
+        self.assertEqual(p["name"], "AudioBox USB 96")
+        self.assertEqual(p["identity"], "fixed")  # "ab-uid" isn't an AppleUSBAudioEngine UID
+        self.assertEqual(p["output"]["streams"], [])
+        self.assertIsNone(p["output"]["hw_volume"])
+        self.assertNotIn("errors", p)
+
+
+def ranged(channels, bits, lo, hi, rate=48000.0):
+    asbd = struct.pack(cs.ASBD_FMT, rate, cs.fourcc("lpcm"), 9, channels * 4, 1, channels * 4, channels, bits, 0)
+    return asbd + struct.pack("=2d", lo, hi)
+
+
+AUDIOBOX_UID = "AppleUSBAudioEngine:PreSonus Audio:AudioBox USB:100000:3,2"
+
+
+class ProbeHelpers(unittest.TestCase):
+    def test_ranged_formats(self):
+        raw = ranged(2, 16, 44100, 44100) + ranged(2, 16, 48000, 48000) + ranged(2, 24, 8000, 96000)
+        self.assertEqual(cs.RANGED_ASBD_SIZE, 56)
+        fs = cs.decode_ranged_formats(raw)
+        self.assertEqual(len(fs), 3)
+        self.assertEqual(fs[0]["format"], "lpcm")
+        self.assertEqual(fs[2]["rate_range"], [8000.0, 96000.0])
+        self.assertEqual(
+            cs.summarize_formats(fs),
+            [
+                {"channels": 2, "bits": 16, "format": "lpcm", "rates": [44100.0, 48000.0]},
+                {"channels": 2, "bits": 24, "format": "lpcm", "rates": [8000.0, 96000.0]},
+            ],
+        )
+
+    def test_parse_usb_uid(self):
+        p = cs.parse_usb_audio_uid(AUDIOBOX_UID)
+        self.assertEqual(p, {"manufacturer": "PreSonus Audio", "product": "AudioBox USB", "ident": "100000", "interfaces": "3,2"})
+        self.assertIsNone(cs.parse_usb_audio_uid("BuiltInSpeakerDevice"))
+        self.assertIsNone(cs.parse_usb_audio_uid(None))
+        # a ':' inside the product name must not shift ident/interfaces
+        p = cs.parse_usb_audio_uid("AppleUSBAudioEngine:Acme:DAC: Pro:SN123:1,2")
+        self.assertEqual((p["product"], p["ident"], p["interfaces"]), ("DAC: Pro", "SN123", "1,2"))
+
+    def test_usb_match_port_vs_serial(self):
+        usb = [
+            {"name": "AudioBox USB", "serial": None, "location_id": 0x100000},
+            {"name": "DDJ-FLX4", "serial": "SN0001", "location_id": 0x140000},
+        ]
+        node, ident = cs.usb_match(AUDIOBOX_UID, usb)
+        self.assertEqual((node["name"], ident), ("AudioBox USB", "port"))
+        node, ident = cs.usb_match("AppleUSBAudioEngine:AlphaTheta Corporation:DDJ-FLX4:SN0001:2,1", usb)
+        self.assertEqual((node["name"], ident), ("DDJ-FLX4", "serial"))
+        # same AudioBox, moved to another port: its old UID no longer resolves
+        self.assertEqual(cs.usb_match(AUDIOBOX_UID.replace("100000", "140000"), usb[:1]), (None, "unknown"))
+        self.assertEqual(cs.usb_match("BuiltInSpeakerDevice", usb), (None, "fixed"))
+
+    def test_usb_nodes_from_ioreg_skips_hubs_and_walks_children(self):
+        tree = [
+            {
+                "bDeviceClass": 9, "idVendor": 1507, "USB Product Name": "USB2.1 Hub", "locationID": 0x2100000,
+                "IORegistryEntryChildren": [
+                    {"bDeviceClass": 0, "idVendor": 6479, "idProduct": 770, "USB Product Name": "AudioBox USB",
+                     "locationID": 0x2110000, "Device Speed": 1, "kUSBCurrentConfiguration": 1},
+                ],
+            },
+            {"bDeviceClass": 0, "idVendor": 6479, "idProduct": 770, "locationID": 0x100000, "Device Speed": 1},
+        ]
+        nodes = cs.usb_nodes_from_ioreg(tree)
+        self.assertEqual([n["name"] for n in nodes], ["AudioBox USB", None])
+        self.assertTrue(nodes[0]["configured"])
+        self.assertFalse(nodes[1]["configured"])  # enumerated but never configured (today's failure mode)
+        self.assertEqual(nodes[0]["speed"], "full")
+
 
 if __name__ == "__main__":
     unittest.main()

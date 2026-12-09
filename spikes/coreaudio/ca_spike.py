@@ -81,6 +81,28 @@ P_AGG_FULL_SUBDEVICES = fourcc("grup")
 P_AGG_ACTIVE_SUBDEVICES = fourcc("agrp")
 P_AGG_COMPOSITION = fourcc("acom")
 P_AGG_MAIN_SUBDEVICE = fourcc("amst")
+# probe-only properties
+P_MODEL_UID = fourcc("muid")
+P_CLOCK_DOMAIN = fourcc("clkd")
+P_HIDDEN = fourcc("hidn")
+P_RUNNING_SOMEWHERE = fourcc("gone")
+P_HOG_MODE = fourcc("oink")
+P_CAN_BE_DEFAULT = fourcc("dflt")
+P_LATENCY = fourcc("ltnc")
+P_SAFETY_OFFSET = fourcc("saft")
+P_BUFFER_FRAMES = fourcc("fsiz")
+P_BUFFER_FRAMES_RANGE = fourcc("fsz#")
+P_DATA_SOURCE = fourcc("ssrc")
+P_DATA_SOURCES = fourcc("ssc#")
+P_VOLUME_SCALAR = fourcc("volm")
+P_VOLUME_DB = fourcc("vdb ")
+P_MUTE = fourcc("mute")
+P_PREFERRED_STEREO = fourcc("dch2")
+P_STREAMS = fourcc("stm#")
+P_STREAM_START_CHANNEL = fourcc("schn")
+P_STREAM_TERMINAL = fourcc("term")
+P_STREAM_PHYS_FORMAT = fourcc("pft ")
+P_STREAM_PHYS_FORMATS = fourcc("pfta")  # AvailablePhysicalFormats (ranged); 'pft#' is the deprecated plain-ASBD list
 
 TRANSPORT = {
     0: "unknown",
@@ -149,6 +171,116 @@ def decode_buffer_list_channels(b: bytes) -> list[int]:
         if off + 4 > len(b):
             break
         out.append(struct.unpack("=I", b[off : off + 4])[0])
+    return out
+
+
+def decode_f32(b: bytes) -> float:
+    return struct.unpack("=f", b[:4])[0]
+
+
+def decode_i32(b: bytes) -> int:
+    return struct.unpack("=i", b[:4])[0]
+
+
+ASBD_FMT = "=dIIIIIIII"  # AudioStreamBasicDescription, 40 bytes
+RANGED_ASBD_SIZE = struct.calcsize(ASBD_FMT) + 16  # + AudioValueRange
+
+
+def decode_asbd(b: bytes) -> dict:
+    rate, fmt_id, flags, bpp, fpp, bpf, ch, bits, _ = struct.unpack(ASBD_FMT, b[: struct.calcsize(ASBD_FMT)])
+    return {"rate": rate, "format": fourcc_str(fmt_id) or fmt_id, "flags": flags, "channels": ch, "bits": bits}
+
+
+def decode_ranged_formats(b: bytes) -> list[dict]:
+    """AudioStreamRangedDescription[] = {ASBD mFormat; AudioValueRange mSampleRateRange;}[]"""
+    out = []
+    for i in range(len(b) // RANGED_ASBD_SIZE):
+        chunk = b[i * RANGED_ASBD_SIZE : (i + 1) * RANGED_ASBD_SIZE]
+        f = decode_asbd(chunk)
+        lo, hi = struct.unpack("=2d", chunk[-16:])
+        f["rate_range"] = [lo, hi]
+        out.append(f)
+    return out
+
+
+def summarize_formats(formats: list[dict]) -> list[dict]:
+    """Collapse a physical-format list to unique (channels, bits, format) with their rates."""
+    groups: dict[tuple, set] = {}
+    for f in formats:
+        key = (f["channels"], f["bits"], f["format"])
+        lo, hi = f["rate_range"]
+        groups.setdefault(key, set()).update({lo, hi} if lo != hi else {lo})
+    return [{"channels": c, "bits": b, "format": fmt, "rates": sorted(r)} for (c, b, fmt), r in sorted(groups.items(), key=str)]
+
+
+USB_UID_PREFIX = "AppleUSBAudioEngine:"
+
+
+def parse_usb_audio_uid(uid: str | None) -> dict | None:
+    """Split an AppleUSBAudioEngine UID into its parts.
+
+    Format: AppleUSBAudioEngine:<manufacturer>:<product>:<serial-or-locationID-hex>:<interfaces>
+    Manufacturer/product may themselves contain ':', so split from the right.
+    """
+    if not uid or not uid.startswith(USB_UID_PREFIX):
+        return None
+    head, ident, ifaces = uid.rsplit(":", 2)
+    mfr_product = head[len(USB_UID_PREFIX) :]
+    mfr, _, product = mfr_product.partition(":")
+    return {"manufacturer": mfr, "product": product, "ident": ident, "interfaces": ifaces}
+
+
+def usb_match(uid: str | None, usb_devices: list[dict]) -> tuple[dict | None, str]:
+    """Find the USB node behind a CoreAudio device and say how its UID is anchored.
+
+    Returns (usb_node or None, identity) where identity is:
+      "serial"   UID embeds the USB serial number: stable on any port
+      "port"     UID embeds the USB locationID: changes if moved to another port
+      "unknown"  USB audio UID we couldn't tie to a node
+      "fixed"    not a USB audio UID (built-in, virtual, aggregate, ...)
+    """
+    parts = parse_usb_audio_uid(uid)
+    if parts is None:
+        return None, "fixed"
+    ident = parts["ident"]
+    for node in usb_devices:
+        serial = node.get("serial")
+        if serial and serial == ident:
+            return node, "serial"
+    try:
+        loc = int(ident, 16)
+    except ValueError:
+        return None, "unknown"
+    for node in usb_devices:
+        if node.get("location_id") == loc:
+            return node, "port"
+    return None, "unknown"
+
+
+def usb_nodes_from_ioreg(nodes: list[dict]) -> list[dict]:
+    """Flatten `ioreg -a -r -c IOUSBHostDevice` output into plain dicts, skipping hubs."""
+    out = []
+
+    def walk(n: dict) -> None:
+        if n.get("bDeviceClass") != 9 and "idVendor" in n:
+            out.append(
+                {
+                    "name": n.get("USB Product Name") or n.get("kUSBProductString"),
+                    "vendor": n.get("USB Vendor Name") or n.get("kUSBVendorString"),
+                    "vendor_id": n.get("idVendor"),
+                    "product_id": n.get("idProduct"),
+                    "serial": n.get("USB Serial Number") or n.get("kUSBSerialNumberString"),
+                    "location_id": n.get("locationID"),
+                    "speed": {0: "low", 1: "full", 2: "high", 3: "super", 4: "super+"}.get(n.get("Device Speed"), n.get("Device Speed")),
+                    "bcd_usb": n.get("bcdUSB"),
+                    "configured": "kUSBCurrentConfiguration" in n,
+                }
+            )
+        for child in n.get("IORegistryEntryChildren", []):
+            walk(child)
+
+    for n in nodes:
+        walk(n)
     return out
 
 
@@ -544,6 +676,92 @@ class CA:
         agg["missing_subdevices"] = [u for u in full if u not in {a["uid"] for a in active}]
         return agg
 
+    def probe(self, dev_id: int, usb_devices: list[dict]) -> dict:
+        """Everything macdsp's device-support strategy needs to know about one device. Read-only."""
+        info = self.device(dev_id, detail=True)
+        errors: dict[str, str] = info.pop("errors", {})
+        b = self.b
+        out = SCOPE_OUTPUT
+
+        def field(key, fn, scope=SCOPE_GLOBAL, sel=None):
+            if sel is not None and not b.has(dev_id, sel, scope):
+                return  # property genuinely absent: leave the key out
+            try:
+                info[key] = fn()
+            except Exception as exc:
+                errors[key] = str(exc)
+
+        field("model_uid", lambda: self.cf(dev_id, P_MODEL_UID), sel=P_MODEL_UID)
+        field("clock_domain", lambda: self.u32(dev_id, P_CLOCK_DOMAIN), sel=P_CLOCK_DOMAIN)
+        field("hidden", lambda: bool(self.u32(dev_id, P_HIDDEN)), sel=P_HIDDEN)
+        field("running_somewhere", lambda: bool(self.u32(dev_id, P_RUNNING_SOMEWHERE)), sel=P_RUNNING_SOMEWHERE)
+        field("hog_pid", lambda: decode_i32(b.get(dev_id, P_HOG_MODE)), sel=P_HOG_MODE)
+        field("buffer_frames", lambda: self.u32(dev_id, P_BUFFER_FRAMES), sel=P_BUFFER_FRAMES)
+        field("buffer_frames_range", lambda: decode_value_ranges(b.get(dev_id, P_BUFFER_FRAMES_RANGE))[0], sel=P_BUFFER_FRAMES_RANGE)
+
+        if info.get("out_channels"):
+            o: dict[str, Any] = {}
+            info["output"] = o
+
+            def ofield(key, fn, sel, elem=ELEMENT_MAIN):
+                if not b.has(dev_id, sel, out, elem):
+                    return
+                try:
+                    o[key] = fn()
+                except Exception as exc:
+                    errors[f"output.{key}"] = str(exc)
+
+            ofield("can_be_default", lambda: bool(decode_u32(b.get(dev_id, P_CAN_BE_DEFAULT, out))), P_CAN_BE_DEFAULT)
+            ofield("latency_frames", lambda: decode_u32(b.get(dev_id, P_LATENCY, out)), P_LATENCY)
+            ofield("safety_offset_frames", lambda: decode_u32(b.get(dev_id, P_SAFETY_OFFSET, out)), P_SAFETY_OFFSET)
+            ofield("preferred_stereo", lambda: decode_u32_array(b.get(dev_id, P_PREFERRED_STEREO, out)), P_PREFERRED_STEREO)
+            ofield("data_source", lambda: fourcc_str(decode_u32(b.get(dev_id, P_DATA_SOURCE, out))), P_DATA_SOURCE)
+            ofield("data_sources", lambda: [fourcc_str(x) for x in decode_u32_array(b.get(dev_id, P_DATA_SOURCES, out))], P_DATA_SOURCES)
+            # Hardware volume/mute: element 0 is the master, 1..n are channels.
+            vols, mutes = {}, {}
+            for elem in range(0, info["out_channels"] + 1):
+                try:
+                    if b.has(dev_id, P_VOLUME_SCALAR, out, elem):
+                        v = {"scalar": round(decode_f32(b.get(dev_id, P_VOLUME_SCALAR, out, elem)), 4)}
+                        if b.has(dev_id, P_VOLUME_DB, out, elem):
+                            v["db"] = round(decode_f32(b.get(dev_id, P_VOLUME_DB, out, elem)), 2)
+                        vols["master" if elem == 0 else str(elem)] = v
+                    if b.has(dev_id, P_MUTE, out, elem):
+                        mutes["master" if elem == 0 else str(elem)] = bool(decode_u32(b.get(dev_id, P_MUTE, out, elem)))
+                except Exception as exc:
+                    errors[f"output.volume[{elem}]"] = str(exc)
+            o["hw_volume"] = vols or None
+            o["hw_mute"] = mutes or None
+            streams = []
+            try:
+                stream_ids = decode_u32_array(b.get(dev_id, P_STREAMS, out)) if b.has(dev_id, P_STREAMS, out) else []
+            except Exception as exc:
+                errors["output.streams"] = str(exc)
+                stream_ids = []
+            for sid in stream_ids:
+                s: dict[str, Any] = {"id": sid}
+                for key, sel, fn in (
+                    ("start_channel", P_STREAM_START_CHANNEL, decode_u32),
+                    ("terminal", P_STREAM_TERMINAL, lambda r: fourcc_str(decode_u32(r)) or decode_u32(r)),
+                    ("latency_frames", P_LATENCY, decode_u32),
+                    ("physical_format", P_STREAM_PHYS_FORMAT, decode_asbd),
+                    ("formats", P_STREAM_PHYS_FORMATS, lambda r: summarize_formats(decode_ranged_formats(r))),
+                ):
+                    try:
+                        if b.has(sid, sel):
+                            s[key] = fn(b.get(sid, sel))
+                    except Exception as exc:
+                        errors[f"stream[{sid}].{key}"] = str(exc)
+                streams.append(s)
+            o["streams"] = streams
+
+        node, identity = usb_match(info.get("uid"), usb_devices)
+        info["identity"] = identity
+        info["usb"] = node
+        if errors:
+            info["errors"] = errors
+        return info
+
     def find(self, query: str) -> dict:
         return match_device(self.devices(detail=False), query)
 
@@ -602,6 +820,44 @@ def cmd_selftest(ca: CA, args) -> dict:
 
 def cmd_list(ca: CA, args) -> dict:
     return {"devices": ca.devices(detail=not args.brief)}
+
+
+def read_usb_devices() -> tuple[list[dict], str | None]:
+    """USB devices from IORegistry (no hubs), deduped by locationID. Never raises."""
+    import plistlib
+    import subprocess
+
+    try:
+        raw = subprocess.run(["ioreg", "-a", "-r", "-c", "IOUSBHostDevice"], capture_output=True, timeout=10, check=True).stdout
+        nodes = plistlib.loads(raw) if raw.strip() else []
+    except Exception as exc:
+        return [], f"{type(exc).__name__}: {exc}"
+    seen, out = set(), []
+    for n in usb_nodes_from_ioreg(nodes if isinstance(nodes, list) else [nodes]):
+        key = (n["location_id"], n["vendor_id"], n["product_id"])
+        if key not in seen:
+            seen.add(key)
+            out.append(n)
+    return out, None
+
+
+def cmd_probe(ca: CA, args) -> dict:
+    """Read-only: deep per-device facts for the device-support matrix."""
+    usb, usb_error = read_usb_devices()
+    if args.device:
+        ids = [ca.find(args.device)["id"]]
+    else:
+        ids = [d["id"] for d in ca.devices(detail=False) if args.all or d.get("transport") != "aggregate"]
+    probed = [ca.probe(i, usb) for i in ids]
+    matched = {(p["usb"] or {}).get("location_id") for p in probed if p.get("usb")}
+    return {
+        "platform": {"python": sys.version.split()[0], "macos": _macos_version(), "machine": os.uname().machine},
+        "devices": probed,
+        # USB devices with no CoreAudio device. An audio interface here with configured=false is the
+        # "plugged in but never configured" case (accessory approval pending, or something held it open).
+        "usb_without_coreaudio": [n for n in usb if n["location_id"] not in matched] if not args.device else None,
+        "usb_error": usb_error,
+    }
 
 
 def cmd_output_get(ca: CA, args) -> dict:
@@ -819,6 +1075,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("list", help="list devices")
     s.add_argument("--brief", action="store_true")
 
+    s = sub.add_parser("probe", help="read-only deep facts per device (identity, clock domain, formats, hw volume, USB)")
+    s.add_argument("device", nargs="?", help="exact name or UID (default: every non-aggregate device)")
+    s.add_argument("--all", action="store_true", help="include aggregates")
+
     sub.add_parser("output-get", help="show default output devices")
     s = sub.add_parser("output-set", help="set default output (remembers the original)")
     s.add_argument("device", help="exact name or UID")
@@ -854,6 +1114,7 @@ def build_parser() -> argparse.ArgumentParser:
 COMMANDS = {
     "selftest": cmd_selftest,
     "list": cmd_list,
+    "probe": cmd_probe,
     "output-get": cmd_output_get,
     "output-set": cmd_output_set,
     "output-restore": cmd_output_restore,

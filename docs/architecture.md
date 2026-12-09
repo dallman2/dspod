@@ -431,7 +431,10 @@ These could change the design, so test them before building the rest:
    end-to-end `mic_permission` check to detect it).
 2. **Creating a public aggregate through PyObjC**: getting a stable channel
    order, and what happens when a sub-device is unplugged and plugged back in.
-   **In progress:** [`spikes/coreaudio/`](../spikes/coreaudio/README.md).
+   **Done, passes:** [`spikes/coreaudio/`](../spikes/coreaudio/README.md).
+   It found that USB devices without a serial get a new UID on every port.
+   That and generic-device support are covered in
+   [`device-support.md`](device-support.md).
 3. **Long-running rate adjust** with BlackHole capture. Run for hours and watch
    for drift, xruns and CPU use.
 4. **Reload behaviour**: confirm that changing only parameters (role-named

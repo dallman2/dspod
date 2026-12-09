@@ -1,0 +1,303 @@
+{
+  "ok": true,
+  "command": "probe",
+  "backend": "pyobjc",
+  "platform": {
+    "python": "3.12.13",
+    "macos": "26.6",
+    "machine": "arm64"
+  },
+  "devices": [
+    {
+      "id": 67,
+      "name": "BlackHole 16ch",
+      "uid": "BlackHole16ch_UID",
+      "manufacturer": "Existential Audio Inc.",
+      "transport": "virtual",
+      "alive": true,
+      "in_channels": 16,
+      "out_channels": 16,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        8000.0,
+        16000.0,
+        24000.0,
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0,
+        176400.0,
+        192000.0,
+        352800.0,
+        384000.0,
+        705600.0,
+        768000.0
+      ],
+      "model_uid": "BlackHole16ch_ModelUID",
+      "clock_domain": 0,
+      "hidden": false,
+      "running_somewhere": false,
+      "hog_pid": -1,
+      "buffer_frames": 512,
+      "buffer_frames_range": [
+        14.0,
+        4096.0
+      ],
+      "output": {
+        "can_be_default": true,
+        "latency_frames": 0,
+        "safety_offset_frames": 0,
+        "preferred_stereo": [
+          1,
+          2
+        ],
+        "hw_volume": {
+          "master": {
+            "scalar": 0.5625
+          }
+        },
+        "hw_mute": {
+          "master": false
+        },
+        "streams": [
+          {
+            "id": 68,
+            "start_channel": 1,
+            "terminal": "spkr",
+            "latency_frames": 0,
+            "physical_format": {
+              "rate": 44100.0,
+              "format": "lpcm",
+              "flags": 9,
+              "channels": 16,
+              "bits": 32
+            },
+            "formats": [
+              {
+                "channels": 16,
+                "bits": 32,
+                "format": "lpcm",
+                "rates": [
+                  8000.0,
+                  16000.0,
+                  24000.0,
+                  44100.0,
+                  48000.0,
+                  88200.0,
+                  96000.0,
+                  176400.0,
+                  192000.0,
+                  352800.0,
+                  384000.0,
+                  705600.0,
+                  768000.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "identity": "fixed",
+      "usb": null
+    },
+    {
+      "id": 107,
+      "name": "BlackHole 2ch",
+      "uid": "BlackHole2ch_UID",
+      "manufacturer": "Existential Audio Inc.",
+      "transport": "virtual",
+      "alive": true,
+      "in_channels": 2,
+      "out_channels": 2,
+      "nominal_rate": 48000.0,
+      "available_rates": [
+        8000.0,
+        16000.0,
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0,
+        176400.0,
+        192000.0,
+        352800.0,
+        384000.0,
+        705600.0,
+        768000.0
+      ],
+      "model_uid": "BlackHole2ch_ModelUID",
+      "clock_domain": 0,
+      "hidden": false,
+      "running_somewhere": false,
+      "hog_pid": -1,
+      "buffer_frames": 512,
+      "buffer_frames_range": [
+        15.0,
+        4096.0
+      ],
+      "output": {
+        "can_be_default": true,
+        "latency_frames": 0,
+        "safety_offset_frames": 0,
+        "preferred_stereo": [
+          1,
+          2
+        ],
+        "hw_volume": {
+          "master": {
+            "scalar": 1.0
+          }
+        },
+        "hw_mute": {
+          "master": false
+        },
+        "streams": [
+          {
+            "id": 108,
+            "start_channel": 1,
+            "terminal": "spkr",
+            "latency_frames": 0,
+            "physical_format": {
+              "rate": 48000.0,
+              "format": "lpcm",
+              "flags": 9,
+              "channels": 2,
+              "bits": 32
+            },
+            "formats": [
+              {
+                "channels": 2,
+                "bits": 32,
+                "format": "lpcm",
+                "rates": [
+                  8000.0,
+                  16000.0,
+                  44100.0,
+                  48000.0,
+                  88200.0,
+                  96000.0,
+                  176400.0,
+                  192000.0,
+                  352800.0,
+                  384000.0,
+                  705600.0,
+                  768000.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "identity": "fixed",
+      "usb": null
+    },
+    {
+      "id": 131,
+      "name": "MacBook Pro Microphone",
+      "uid": "BuiltInMicrophoneDevice",
+      "manufacturer": "Apple Inc.",
+      "transport": "builtin",
+      "alive": true,
+      "in_channels": 1,
+      "out_channels": 0,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0
+      ],
+      "model_uid": "Digital Mic",
+      "clock_domain": 1835100526,
+      "hidden": false,
+      "running_somewhere": false,
+      "hog_pid": -1,
+      "buffer_frames": 512,
+      "buffer_frames_range": [
+        14.0,
+        4096.0
+      ],
+      "identity": "fixed",
+      "usb": null
+    },
+    {
+      "id": 124,
+      "name": "MacBook Pro Speakers",
+      "uid": "BuiltInSpeakerDevice",
+      "manufacturer": "Apple Inc.",
+      "transport": "builtin",
+      "alive": true,
+      "in_channels": 0,
+      "out_channels": 2,
+      "nominal_rate": 44100.0,
+      "available_rates": [
+        44100.0,
+        48000.0,
+        88200.0,
+        96000.0
+      ],
+      "model_uid": "Speaker",
+      "clock_domain": 1835100526,
+      "hidden": false,
+      "running_somewhere": false,
+      "hog_pid": -1,
+      "buffer_frames": 512,
+      "buffer_frames_range": [
+        14.0,
+        4096.0
+      ],
+      "output": {
+        "can_be_default": true,
+        "latency_frames": 65,
+        "safety_offset_frames": 74,
+        "preferred_stereo": [
+          1,
+          2
+        ],
+        "data_source": "ispk",
+        "data_sources": [
+          "ispk"
+        ],
+        "hw_volume": {
+          "master": {
+            "scalar": 0.5625
+          }
+        },
+        "hw_mute": {
+          "master": false
+        },
+        "streams": [
+          {
+            "id": 125,
+            "start_channel": 1,
+            "terminal": 769,
+            "latency_frames": 639,
+            "physical_format": {
+              "rate": 44100.0,
+              "format": "lpcm",
+              "flags": 9,
+              "channels": 2,
+              "bits": 32
+            },
+            "formats": [
+              {
+                "channels": 2,
+                "bits": 32,
+                "format": "lpcm",
+                "rates": [
+                  44100.0,
+                  48000.0,
+                  88200.0,
+                  96000.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "identity": "fixed",
+      "usb": null
+    }
+  ],
+  "usb_without_coreaudio": [],
+  "usb_error": null
+}
